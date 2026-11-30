@@ -61,7 +61,10 @@ void main() {
   });
 
   test('join and first mode', () {
-    expect(joinLibrarySortModes(['artist-asc', 'album-asc']), 'artist-asc,album-asc');
+    expect(
+      joinLibrarySortModes(['artist-asc', 'album-asc']),
+      'artist-asc,album-asc',
+    );
     expect(joinLibrarySortModes(const []), 'latest');
     expect(firstLibrarySortMode('album-desc,a-z'), 'album-desc');
     expect(firstLibrarySortMode('oldest'), 'oldest');

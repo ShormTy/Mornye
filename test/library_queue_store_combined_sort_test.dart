@@ -28,9 +28,8 @@ LibraryQueueStore _store(_RecordingDatabase db) =>
 
 Future<String> _songs(String sort, {QueueLibraryDbCursor? cursor}) async {
   final db = _RecordingDatabase();
-  await _store(db).trackPage(
-    QueueLibraryDbQuery(sortMode: sort, cursor: cursor),
-  );
+  await _store(db)
+      .trackPage(QueueLibraryDbQuery(sortMode: sort, cursor: cursor));
   return db.queries.last;
 }
 
@@ -45,12 +44,15 @@ void main() {
       'ORDER BY sort_artist ASC, sort_album ASC, sort_disc ASC, '
       'sort_track_number ASC, sort_track ASC';
 
-  test('songs follow every picked sort in order, then settle by title', () async {
-    final sql = await _songs('artist-asc,album-asc,track-number');
-    // The page, then each source branch, which has no source term.
-    expect(sql, contains('$songOrder, queue_source ASC, id ASC LIMIT ?'));
-    expect(sql, contains('$songOrder, id ASC LIMIT ?'));
-  });
+  test(
+    'songs follow every picked sort in order, then settle by title',
+    () async {
+      final sql = await _songs('artist-asc,album-asc,track-number');
+      // The page, then each source branch, which has no source term.
+      expect(sql, contains('$songOrder, queue_source ASC, id ASC LIMIT ?'));
+      expect(sql, contains('$songOrder, id ASC LIMIT ?'));
+    },
+  );
 
   test('Track Number adds its keys to both sources, and only then', () async {
     final sql = await _songs('album-asc,track-number');

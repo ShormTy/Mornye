@@ -230,7 +230,9 @@ extension _QueueTabSections on _QueueTabState {
     }
     final sections = <_LibrarySection>[];
     // Date labels name only the month, so each month is formatted once.
-    final monthLabels = _dateSorts.contains(_primarySortMode) ? <int, String>{} : null;
+    final monthLabels = _dateSorts.contains(_primarySortMode)
+        ? <int, String>{}
+        : null;
     String? label;
     var start = 0;
     for (var i = 0; i < items.length; i++) {
@@ -629,9 +631,8 @@ extension _QueueTabSections on _QueueTabState {
                     child: Text(
                       context.l10n.libraryArtistsEmpty,
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
+                      style: Theme.of(context).textTheme.bodyLarge
+                          ?.copyWith(color: colorScheme.onSurfaceVariant),
                     ),
                   ),
                 ),
@@ -728,9 +729,8 @@ extension _QueueTabSections on _QueueTabState {
                     child: Text(
                       context.l10n.libraryGenresEmpty,
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
+                      style: Theme.of(context).textTheme.bodyLarge
+                          ?.copyWith(color: colorScheme.onSurfaceVariant),
                     ),
                   ),
                 ),
@@ -946,15 +946,13 @@ class _BrowseRow extends StatelessWidget {
                         entry.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: Theme.of(context).textTheme.bodyLarge
+                            ?.copyWith(fontWeight: FontWeight.w600),
                       ),
                       Text(
                         context.l10n.tracksCount(entry.trackCount),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: colors.onSurfaceVariant),
                       ),
                     ],
                   ),

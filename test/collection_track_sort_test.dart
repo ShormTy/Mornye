@@ -274,41 +274,44 @@ void main() {
     ]);
   });
 
-  test('picks are saved in order and an older single sort still loads', () async {
-    SharedPreferences.setMockInitialValues({
-      'collection_track_sorts': jsonEncode({
-        'old': 'artist',
-        'mix': ['title', 'unknown', 'title', 'latest'],
-        'gone': 'custom',
-      }),
-    });
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
-    container.read(collectionTrackSortsProvider);
-    await pumpEventQueue();
-    expect(container.read(collectionTrackSortsProvider), {
-      'old': [CollectionTrackSort.artist],
-      'mix': [CollectionTrackSort.title, CollectionTrackSort.latest],
-    });
+  test(
+    'picks are saved in order and an older single sort still loads',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'collection_track_sorts': jsonEncode({
+          'old': 'artist',
+          'mix': ['title', 'unknown', 'title', 'latest'],
+          'gone': 'custom',
+        }),
+      });
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      container.read(collectionTrackSortsProvider);
+      await pumpEventQueue();
+      expect(container.read(collectionTrackSortsProvider), {
+        'old': [CollectionTrackSort.artist],
+        'mix': [CollectionTrackSort.title, CollectionTrackSort.latest],
+      });
 
-    final sorts = container.read(collectionTrackSortsProvider.notifier);
-    sorts.setSorts('mix', [
-      CollectionTrackSort.album,
-      CollectionTrackSort.trackNumber,
-    ]);
-    await pumpEventQueue();
-    final prefs = await SharedPreferences.getInstance();
-    expect(jsonDecode(prefs.getString('collection_track_sorts')!), {
-      'old': ['artist'],
-      'mix': ['album', 'trackNumber'],
-    });
+      final sorts = container.read(collectionTrackSortsProvider.notifier);
+      sorts.setSorts('mix', [
+        CollectionTrackSort.album,
+        CollectionTrackSort.trackNumber,
+      ]);
+      await pumpEventQueue();
+      final prefs = await SharedPreferences.getInstance();
+      expect(jsonDecode(prefs.getString('collection_track_sorts')!), {
+        'old': ['artist'],
+        'mix': ['album', 'trackNumber'],
+      });
 
-    sorts.setSorts('mix', const []);
-    await pumpEventQueue();
-    expect(jsonDecode(prefs.getString('collection_track_sorts')!), {
-      'old': ['artist'],
-    });
-  });
+      sorts.setSorts('mix', const []);
+      await pumpEventQueue();
+      expect(jsonDecode(prefs.getString('collection_track_sorts')!), {
+        'old': ['artist'],
+      });
+    },
+  );
 
   for (final desktop in [false, true]) {
     for (final mornye in [false, true]) {

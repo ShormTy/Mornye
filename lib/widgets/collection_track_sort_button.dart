@@ -112,8 +112,7 @@ class _CollectionTrackSortSheetState
                 leading: const AppIcon(Icons.swap_vert),
                 title: Text(l10n.albumSortCustom),
                 selected: _picked.isEmpty,
-                onTap: () =>
-                    setState(() => _picked = <CollectionTrackSort>[]),
+                onTap: () => setState(() => _picked = <CollectionTrackSort>[]),
               ),
             ],
           ),

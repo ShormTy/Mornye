@@ -29,8 +29,7 @@ const collectionCombinableSorts = <CollectionTrackSort>[
 /// and the Wishlist use `loved` and `wishlist`.
 String playlistTrackSortKey(String playlistId) => 'playlist:$playlistId';
 
-typedef _Compare =
-    int Function(CollectionTrackEntry a, CollectionTrackEntry b);
+typedef _Compare = int Function(CollectionTrackEntry a, CollectionTrackEntry b);
 
 int _byName(String a, String b) => compareNaturally(a.trim(), b.trim());
 
@@ -56,10 +55,14 @@ int _byDiscAndNumber(CollectionTrackEntry a, CollectionTrackEntry b) {
 _Compare _compareBy(CollectionTrackSort sort) => switch (sort) {
   CollectionTrackSort.custom => (a, b) => 0,
   CollectionTrackSort.title => (a, b) => _byName(a.track.name, b.track.name),
-  CollectionTrackSort.artist =>
-    (a, b) => _byName(a.track.artistName, b.track.artistName),
-  CollectionTrackSort.album =>
-    (a, b) => _byName(a.track.albumName, b.track.albumName),
+  CollectionTrackSort.artist => (a, b) => _byName(
+    a.track.artistName,
+    b.track.artistName,
+  ),
+  CollectionTrackSort.album => (a, b) => _byName(
+    a.track.albumName,
+    b.track.albumName,
+  ),
   CollectionTrackSort.trackNumber => _byDiscAndNumber,
   CollectionTrackSort.latest => (a, b) => b.addedAt.compareTo(a.addedAt),
 };
