@@ -28,8 +28,9 @@ LibraryQueueStore _store(_RecordingDatabase db) =>
 
 Future<String> _songs(String sort, {QueueLibraryDbCursor? cursor}) async {
   final db = _RecordingDatabase();
-  await _store(db)
-      .trackPage(QueueLibraryDbQuery(sortMode: sort, cursor: cursor));
+  await _store(
+    db,
+  ).trackPage(QueueLibraryDbQuery(sortMode: sort, cursor: cursor));
   return db.queries.last;
 }
 
