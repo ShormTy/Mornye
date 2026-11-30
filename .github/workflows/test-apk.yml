@@ -1,0 +1,129 @@
+# TEST ONLY. Lives on the throwaway `test-apk` branch of a fork, never in a PR.
+#
+# Builds a debug Android APK of the branch without any repository secrets:
+# no Discord SDK (the lite build), no release signing, no GitHub release. The
+# debug build type uses the application id `com.zarz.mornye.debug`, so it
+# installs next to the official Mornye app instead of replacing it.
+#
+# The steps copy the Android job of release.yml (same pinned actions and tool
+# versions) minus everything that needs secrets. It runs on every push to the
+# `test-apk` branch, or by hand from the Actions tab once the branch exists.
+
+name: Test APK
+
+on:
+  push:
+    branches:
+      - test-apk
+  workflow_dispatch:
+    inputs:
+      abi:
+        description: "Phone architecture. Almost every phone from the last years is arm64-v8a."
+        type: choice
+        options:
+          - arm64-v8a
+          - armeabi-v7a
+        default: arm64-v8a
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-debug-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      # The lite build leaves out the Discord SDK, which needs a secret.
+      MORNYE_DISCORD_SDK: "0"
+      ABI: ${{ github.event.inputs.abi || 'arm64-v8a' }}
+
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /opt/ghc
+          sudo rm -rf /opt/hostedtoolcache/CodeQL
+          sudo rm -rf /usr/local/share/boost
+          sudo rm -rf /usr/share/swift
+          sudo rm -rf /usr/local/.ghcup
+          df -h
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Java
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: "temurin"
+          java-version: "25"
+
+      - name: Activate pinned Rust toolchain
+        working-directory: rust_backend
+        run: rustup show
+
+      - name: Install Rust binding generator dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libclang-dev
+
+      - name: Install Android SDK & NDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "ndk;30.0.16248370" \
+            "platforms;android-37.0" \
+            "build-tools;37.0.0" \
+            "cmake;4.1.2"
+
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> "$GITHUB_ENV"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: "stable"
+          flutter-version-file: .fvmrc
+          cache: true
+
+      - name: Get Flutter dependencies
+        run: |
+          flutter pub get
+          dart scripts/gen_l10n.dart
+
+      - name: Prepare Flutter framework patch
+        run: dart scripts/prepare_flutter_sdk.dart
+
+      - name: Generate app icons
+        run: dart run flutter_launcher_icons
+
+      - name: Build debug APK
+        run: |
+          set -euo pipefail
+          export MORNYE_RUST_ANDROID_ABIS="$ABI"
+          case "$ABI" in
+            arm64-v8a) platform=android-arm64 ;;
+            armeabi-v7a) platform=android-arm ;;
+            *) echo "Unknown ABI: $ABI" >&2; exit 1 ;;
+          esac
+          flutter build apk \
+            --debug \
+            --split-per-abi \
+            --target-platform "$platform" \
+            --dart-define="GIT_COMMIT=$(git rev-parse --short=8 HEAD)" \
+            --dart-define="MORNYE_MOBILE=true"
+          ls -la build/app/outputs/flutter-apk/
+
+      - name: Upload APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mornye-debug-apk-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 7
+          path: build/app/outputs/flutter-apk/*-debug.apk
