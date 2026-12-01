@@ -486,17 +486,18 @@ void main() {
     expect(onSave(), isNull);
   });
 
-  testWidgets('the release date choice is offered in the sort sheet and saved', (
-    tester,
-  ) async {
-    await _open(tester);
-    await _pick(tester, ['Release Date (Newest)']);
-    final prefs = await SharedPreferences.getInstance();
-    expect(jsonDecode(prefs.getString('collection_track_sorts')!), {
-      'playlist:mix': ['release'],
-    });
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'the release date choice is offered in the sort sheet and saved',
+    (tester) async {
+      await _open(tester);
+      await _pick(tester, ['Release Date (Newest)']);
+      final prefs = await SharedPreferences.getInstance();
+      expect(jsonDecode(prefs.getString('collection_track_sorts')!), {
+        'playlist:mix': ['release'],
+      });
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('a saved choice applies when the playlist opens, and to that '
       'playlist only', (tester) async {

@@ -106,8 +106,7 @@ int _inAlbumOrder(CollectionTrackEntry a, CollectionTrackEntry b) {
 /// date keep each album together in track order, and an album lists its songs
 /// by disc and number.
 _Compare? _settleTies(CollectionTrackSort sort) => switch (sort) {
-  CollectionTrackSort.artist ||
-  CollectionTrackSort.release => _inAlbumOrder,
+  CollectionTrackSort.artist || CollectionTrackSort.release => _inAlbumOrder,
   CollectionTrackSort.album => _inTrackOrder,
   _ => null,
 };
