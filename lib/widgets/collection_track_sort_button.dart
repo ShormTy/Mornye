@@ -165,16 +165,19 @@ class _PickNumber extends StatelessWidget {
     return Container(
       constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
       padding: const EdgeInsets.symmetric(horizontal: 6),
-      alignment: Alignment.center,
       decoration: ShapeDecoration(
         color: scheme.primary,
         shape: const StadiumBorder(),
       ),
-      child: Text(
-        '$number',
-        style: theme.textTheme.labelLarge?.copyWith(
-          color: scheme.onPrimary,
-          fontWeight: FontWeight.w600,
+      child: Center(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: Text(
+          '$number',
+          style: theme.textTheme.labelLarge?.copyWith(
+            color: scheme.onPrimary,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );
