@@ -15,7 +15,6 @@ import 'package:mornye/services/link/desktop/link_desktop_host.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
-import 'package:mornye/widgets/album_detail_header.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/collection_reorder_sliver.dart';
@@ -33,6 +32,7 @@ CollectionTrackEntry _entry(
   int day, {
   int? number,
   int? disc,
+  String? releaseDate,
 }) => CollectionTrackEntry(
   key: key,
   addedAt: DateTime(2026, 1, day),
@@ -44,6 +44,7 @@ CollectionTrackEntry _entry(
     trackNumber: number,
     discNumber: disc,
     duration: 180,
+    releaseDate: releaseDate,
   ),
 );
 
@@ -53,6 +54,27 @@ final _entries = [
   _entry('a', 'Zebra', 'Cara', 'Blue', 2, number: 2),
   _entry('b', 'apple 10', 'Ana', 'Blue', 1, number: 1),
   _entry('c', 'Apple 2', 'Ben', 'Red', 3),
+];
+
+/// Same shape, with release dates: the May album's second track is named
+/// Zebra, so only the track number keeps it in order; Amber shares the May
+/// date; one song has no release date.
+final _dated = [
+  _entry('a', 'Zebra', 'Cara', 'Blue', 2, number: 2, releaseDate: '2026-05-20'),
+  _entry(
+    'b',
+    'apple 10',
+    'Ana',
+    'Blue',
+    1,
+    number: 1,
+    releaseDate: '2026-05-20',
+  ),
+  _entry('c', 'Apple 2', 'Ben', 'Red', 3, releaseDate: '2026-03-10'),
+  _entry('d', 'Song', 'Dan', 'Green', 4, number: 1, releaseDate: '2026-07-01'),
+  _entry('e', 'Song', 'Eve', 'Green', 5, number: 2, releaseDate: '2026-07-01'),
+  _entry('f', 'Song', 'Fay', 'Yellow', 6),
+  _entry('g', 'Song', 'Gus', 'Amber', 7, number: 1, releaseDate: '2026-05-20'),
 ];
 
 List<String> _keys(Iterable<CollectionTrackEntry> entries) => [
@@ -155,9 +177,28 @@ List<String> _shown(WidgetTester tester, {bool desktop = false}) {
   );
 }
 
+Future<void> _openMore(WidgetTester tester) async {
+  await tester.tap(findByTooltip('Show menu').hitTestable().first);
+  await tester.pumpAndSettle();
+}
+
+/// Opens the sort sheet: the header button on desktop, the first row of More
+/// on a phone.
+Future<void> _openSortSheet(WidgetTester tester) async {
+  if (isDesktopPlatform) {
+    await tester.tap(findByTooltip('Sort Songs').hitTestable().first);
+  } else {
+    // A phone keeps Sort as the first row of More.
+    expect(findByTooltip('Sort Songs'), findsNothing);
+    await _openMore(tester);
+    await tester.tap(find.text('Sort Songs'));
+  }
+  await tester.pumpAndSettle();
+}
+
 /// Opens the sort sheet, taps [labels] in order and saves.
 Future<void> _pick(WidgetTester tester, List<String> labels) async {
-  await tester.tap(findByTooltip('Sort Songs').hitTestable().first);
+  await _openSortSheet(tester);
   await tester.pumpAndSettle();
   for (final label in labels) {
     await tester.tap(find.text(label));
@@ -257,9 +298,9 @@ void main() {
       'k2',
     ]);
     // The last sort settles what is left as it does alone: an album by
-    // number, an artist by title.
+    // number, an artist by album and number.
     expect(sorted([artist, album]), ['k4', 'k3', 'k1', 'k2', 'k5']);
-    expect(sorted([album, artist]), ['k3', 'k4', 'k2', 'k1', 'k5']);
+    expect(sorted([album, artist]), ['k4', 'k3', 'k2', 'k1', 'k5']);
     // Custom Order and repeated picks add nothing.
     expect(
       sorted([artist, artist, CollectionTrackSort.custom, album]),
@@ -313,6 +354,28 @@ void main() {
     },
   );
 
+  test('the release date sort keeps albums whole, newest first and '
+      'undated last', () {
+    List<String> sorted(List<CollectionTrackSort> sorts) =>
+        _keys(sortCollectionEntries(_dated, sorts));
+    const release = CollectionTrackSort.release;
+
+    // The May album's second track is named Zebra, so only the track
+    // number can keep the album in order; Amber shares the May date and
+    // sorts before Blue by album name.
+    expect(sorted([release]), ['d', 'e', 'g', 'b', 'a', 'c', 'f']);
+    // A later sort settles the songs that share a release date.
+    expect(sorted([release, CollectionTrackSort.latest]), [
+      'e',
+      'd',
+      'g',
+      'a',
+      'b',
+      'c',
+      'f',
+    ]);
+  });
+
   for (final desktop in [false, true]) {
     for (final mornye in [false, true]) {
       testWidgets('a playlist lists its songs by the chosen sort and keeps '
@@ -325,8 +388,7 @@ void main() {
         ]);
 
         // Nothing changes before Save.
-        await tester.tap(findByTooltip('Sort Songs').hitTestable().first);
-        await tester.pumpAndSettle();
+        await _openSortSheet(tester);
         await tester.tap(find.text('Title (A-Z)'));
         await tester.pumpAndSettle();
         expect(_shown(tester, desktop: desktop), [
@@ -373,8 +435,7 @@ void main() {
     tester,
   ) async {
     await _open(tester);
-    await tester.tap(findByTooltip('Sort Songs').hitTestable().first);
-    await tester.pumpAndSettle();
+    await _openSortSheet(tester);
     await tester.tap(find.text('Album (A-Z)'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Track Number'));
@@ -412,8 +473,7 @@ void main() {
     tester,
   ) async {
     await _open(tester);
-    await tester.tap(findByTooltip('Sort Songs').hitTestable().first);
-    await tester.pumpAndSettle();
+    await _openSortSheet(tester);
     VoidCallback? onSave() => tester
         .widget<AppDialogAction>(find.widgetWithText(AppDialogAction, 'Save'))
         .onPressed;
@@ -424,6 +484,18 @@ void main() {
     await tester.tap(find.text('Title (A-Z)'));
     await tester.pumpAndSettle();
     expect(onSave(), isNull);
+  });
+
+  testWidgets('the release date choice is offered in the sort sheet and saved', (
+    tester,
+  ) async {
+    await _open(tester);
+    await _pick(tester, ['Release Date (Newest)']);
+    final prefs = await SharedPreferences.getInstance();
+    expect(jsonDecode(prefs.getString('collection_track_sorts')!), {
+      'playlist:mix': ['release'],
+    });
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a saved choice applies when the playlist opens, and to that '
@@ -445,8 +517,7 @@ void main() {
     await _open(tester);
     await _pick(tester, ['Title (A-Z)']);
 
-    await tester.tap(find.byType(HeaderMoreButton));
-    await tester.pumpAndSettle();
+    await _openMore(tester);
     await tester.tap(find.text('Edit order'));
     await tester.pumpAndSettle();
 

@@ -8,6 +8,7 @@ import 'package:mornye/widgets/album_detail_header.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/app_icon.dart';
+import 'package:mornye/widgets/desktop/context_menu.dart';
 
 /// Opens the sort sheet of a playlist, Liked Songs or the Wishlist from the
 /// header. The picks are kept for the collection named [sortKey].
@@ -22,16 +23,40 @@ class CollectionTrackSortButton extends StatelessWidget {
     return HeaderCircleButton(
       icon: Icons.sort,
       tooltip: l10n.albumSortSongs,
-      onPressed: () => showAppBottomSheet<void>(
-        context: context,
-        useRootNavigator: true,
-        title: l10n.albumSortSongs,
-        subtitle: l10n.collectionSortHint,
-        maxHeightFactor: 0.85,
-        builder: (_) => CollectionTrackSortSheet(sortKey: sortKey),
-      ),
+      onPressed: () => showCollectionTrackSortSheet(context, sortKey),
     );
   }
+}
+
+/// The Sort row of a phone collection's More menu, which opens the sort sheet
+/// over the page from [button], the More button itself. The sheet reads its
+/// own state, so [ref] is not needed.
+ContextMenuAction collectionTrackSortAction(
+  BuildContext button,
+  WidgetRef ref,
+  String sortKey,
+) => ContextMenuAction(
+  icon: Icons.sort,
+  label: button.l10n.albumSortSongs,
+  onSelected: () => showCollectionTrackSortSheet(button, sortKey),
+);
+
+/// Opens the sort sheet of the collection named [sortKey] over the page of
+/// [context].
+Future<void> showCollectionTrackSortSheet(
+  BuildContext context,
+  String sortKey,
+) async {
+  if (!context.mounted) return;
+  final l10n = context.l10n;
+  await showAppBottomSheet<void>(
+    context: context,
+    useRootNavigator: true,
+    title: l10n.albumSortSongs,
+    subtitle: l10n.collectionSortHint,
+    maxHeightFactor: 0.85,
+    builder: (_) => CollectionTrackSortSheet(sortKey: sortKey),
+  );
 }
 
 /// Lists every way to sort a collection. A tap picks a sort after the ones
@@ -99,6 +124,10 @@ class _CollectionTrackSortSheetState
       CollectionTrackSort.latest: (
         Icons.schedule,
         l10n.libraryFilterSortLatest,
+      ),
+      CollectionTrackSort.release: (
+        Icons.event_outlined,
+        l10n.searchSortDateNewest,
       ),
     };
     return SingleChildScrollView(

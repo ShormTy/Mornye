@@ -73,14 +73,16 @@ void main() {
         'ELSE 1073741824 END AS sort_track_number',
       ),
     );
-    expect(await _songs('artist-asc,album-asc'), isNot(contains('sort_disc')));
+    expect(await _songs('artist-asc,genre-asc'), isNot(contains('sort_disc')));
   });
 
   test('a single mode orders as it always did', () async {
+    // An artist keeps each album together, in track order.
     expect(
       await _songs('artist-asc'),
       contains(
-        'ORDER BY sort_artist ASC, sort_track ASC, queue_source ASC, '
+        'ORDER BY sort_artist ASC, sort_album ASC, sort_disc ASC, '
+        'sort_track_number ASC, sort_track ASC, queue_source ASC, '
         'id ASC LIMIT ?',
       ),
     );
@@ -102,11 +104,13 @@ void main() {
       ),
     );
     // Only the last sort settles its ties, so the title sort's artist
-    // tie-breaker is not used when another sort follows it.
+    // tie-breaker is not used when another sort follows it. The artist sort,
+    // last, keeps each album together in track order.
     expect(
       await _songs('a-z,artist-desc'),
       contains(
-        'ORDER BY sort_track ASC, sort_artist DESC, queue_source ASC, '
+        'ORDER BY sort_track ASC, sort_artist DESC, sort_album ASC, '
+        'sort_disc ASC, sort_track_number ASC, queue_source ASC, '
         'id ASC LIMIT ?',
       ),
     );
@@ -136,8 +140,19 @@ void main() {
       contains('END, 10000) AS sort_release'),
     );
     final release = await _songs('artist-asc,release-newest');
-    expect(release, contains('h.sort_release'));
-    expect(release, isNot(contains('AS sort_release')));
+    expect(
+      release,
+      contains(
+        "COALESCE(NULLIF(TRIM(h.sort_release), ''), '') AS sort_release",
+      ),
+    );
+    expect(
+      await _songs('artist-asc,release-oldest'),
+      contains(
+        "COALESCE(NULLIF(TRIM(h.sort_release), ''), '9999-12-31') "
+        'AS sort_release',
+      ),
+    );
   });
 
   test('albums order by the album name and ignore Track Number', () async {
@@ -174,14 +189,14 @@ void main() {
     expect(sql, isNot(contains('OFFSET')));
 
     final descending = await _songs(
-      'z-a,artist-asc',
+      'z-a,genre-asc',
       cursor: const QueueLibraryDbCursor(['a', 'b', 3, 'd']),
     );
     expect(
       descending,
       contains(
         '(sort_track <= ?) AND ((sort_track < ?) OR '
-        '(sort_track = ? AND sort_artist > ?)',
+        '(sort_track = ? AND sort_genre > ?)',
       ),
     );
 

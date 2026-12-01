@@ -14,7 +14,15 @@ final _log = AppLogger('CollectionTrackSort');
 /// How a playlist, Liked Songs or the Wishlist lists its songs. [custom] is
 /// the saved order, the one Edit order changes. Every other sort can be
 /// combined with the rest, see [sortCollectionEntries].
-enum CollectionTrackSort { custom, title, artist, album, trackNumber, latest }
+enum CollectionTrackSort {
+  custom,
+  title,
+  artist,
+  album,
+  trackNumber,
+  latest,
+  release,
+}
 
 /// The sorts a collection can combine, in the order the sort sheet lists them.
 const collectionCombinableSorts = <CollectionTrackSort>[
@@ -23,7 +31,18 @@ const collectionCombinableSorts = <CollectionTrackSort>[
   CollectionTrackSort.album,
   CollectionTrackSort.trackNumber,
   CollectionTrackSort.latest,
+  CollectionTrackSort.release,
 ];
+
+/// Release dates newest first; a song without one sorts last.
+int _compareReleaseDates(String? first, String? second) {
+  final firstDate = (first ?? '').trim();
+  final secondDate = (second ?? '').trim();
+  if (firstDate.isEmpty && secondDate.isEmpty) return 0;
+  if (firstDate.isEmpty) return 1;
+  if (secondDate.isEmpty) return -1;
+  return secondDate.compareTo(firstDate);
+}
 
 /// The key of a user playlist in [collectionTrackSortsProvider]; Liked Songs
 /// and the Wishlist use `loved` and `wishlist`.
@@ -65,13 +84,31 @@ _Compare _compareBy(CollectionTrackSort sort) => switch (sort) {
   ),
   CollectionTrackSort.trackNumber => _byDiscAndNumber,
   CollectionTrackSort.latest => (a, b) => b.addedAt.compareTo(a.addedAt),
+  CollectionTrackSort.release => (a, b) => _compareReleaseDates(
+    a.track.releaseDate,
+    b.track.releaseDate,
+  ),
 };
 
-/// How [sort] has always settled its own ties: an artist lists its songs by
-/// title and an album by disc and number.
+/// The order of one album's songs: disc and number, then title.
+int _inTrackOrder(CollectionTrackEntry a, CollectionTrackEntry b) {
+  final order = _byDiscAndNumber(a, b);
+  return order != 0 ? order : _byName(a.track.name, b.track.name);
+}
+
+/// The order of a whole album: album name, then its songs in track order.
+int _inAlbumOrder(CollectionTrackEntry a, CollectionTrackEntry b) {
+  final album = _byName(a.track.albumName, b.track.albumName);
+  return album != 0 ? album : _inTrackOrder(a, b);
+}
+
+/// How [sort] settles its own ties, as it does alone: an artist and a release
+/// date keep each album together in track order, and an album lists its songs
+/// by disc and number.
 _Compare? _settleTies(CollectionTrackSort sort) => switch (sort) {
-  CollectionTrackSort.artist => (a, b) => _byName(a.track.name, b.track.name),
-  CollectionTrackSort.album => _byDiscAndNumber,
+  CollectionTrackSort.artist ||
+  CollectionTrackSort.release => _inAlbumOrder,
+  CollectionTrackSort.album => _inTrackOrder,
   _ => null,
 };
 
@@ -85,7 +122,8 @@ List<CollectionTrackSort> _normalized(Iterable<CollectionTrackSort> sorts) => [
 /// [entries] as [sorts] list them. The first sort decides the order and each
 /// later one settles the ties the sorts before it leave, in the order they
 /// were picked. The last sort then settles what is left as it does alone (an
-/// artist by title, an album by disc and number), and songs that are still
+/// artist or release date by album order, an album by disc and number), and
+/// songs that are still
 /// tied keep the saved order. Names compare as a file manager does.
 /// [CollectionTrackSort.custom] and repeated sorts add nothing, and without
 /// sorts the saved order stays.
