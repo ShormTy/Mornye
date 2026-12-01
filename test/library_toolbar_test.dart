@@ -433,19 +433,18 @@ void main() {
     });
   }
 
-  testWidgets('the desktop sort menu opens below its button when it fits', (
+  testWidgets('the desktop sort sheet opens inside the window', (
     tester,
   ) async {
-    // Song lists open the sort sheet instead, which holds several picks. A
-    // page that sorts by one mode still opens the menu.
-    await pumpLibrary(tester, desktop: true, librarySection: 'playlists');
+    // Every page with a sort tool opens the sheet, which holds several
+    // picks, so the old menu below the button is no longer reachable.
+    await pumpLibrary(tester, desktop: true);
     tester.view.physicalSize = const Size(1280, 1200);
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
     final l10n = l10nOf(tester);
     final sort = toolButton(null, label: l10n.libraryFilterSortLatest);
-    final sortRect = tester.getRect(sort);
 
     await tester.tap(sort);
     for (var i = 0; i < 10; i++) {
@@ -454,9 +453,10 @@ void main() {
 
     final oldest = find.text(l10n.libraryFilterSortOldest);
     expect(oldest, findsOneWidget);
-    // The menu shifts left to stay inside the window, so only its top is
-    // tied to the button.
-    expect(tester.getRect(oldest).top, greaterThanOrEqualTo(sortRect.bottom));
+    // The sheet is not tied to the button, only to the window.
+    final rect = tester.getRect(oldest);
+    expect(rect.top, greaterThanOrEqualTo(0));
+    expect(rect.bottom, lessThanOrEqualTo(1200));
   });
 
   for (final desktop in [false, true]) {

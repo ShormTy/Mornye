@@ -77,7 +77,6 @@ Future<void> _settle(WidgetTester tester) async {
 Future<void> _pump(
   WidgetTester tester, {
   String sort = 'latest',
-  String? section,
   bool desktop = false,
 }) async {
   debugDesktopPlatformOverride = desktop;
@@ -115,7 +114,7 @@ Future<void> _pump(
         theme: AppTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: QueueTab(librarySection: section)),
+        home: const Scaffold(body: QueueTab()),
       ),
     ),
   );
@@ -276,19 +275,13 @@ void main() {
     expect(_mark('Album (A-Z)', '2'), findsOneWidget);
   });
 
-  testWidgets('Track Number is offered on Songs and not on Playlists', (
+  testWidgets('Track Number is offered on the Songs sort sheet', (
     tester,
   ) async {
     await _pump(tester);
     await _openSort(tester, 'Latest');
     expect(find.text('Track Number'), findsOneWidget);
-
-    await tester.pumpWidget(const SizedBox.shrink());
-    await _pump(tester, section: 'playlists');
-    await _openSort(tester, 'Latest');
-    // The sheet is open: its other sorts are there, Track Number is not.
     expect(find.text(_l10n(tester).libraryFilterSortOldest), findsOneWidget);
-    expect(find.text('Track Number'), findsNothing);
   });
 
   testWidgets('the filter sheet numbers its sort chips and Reset returns to '
