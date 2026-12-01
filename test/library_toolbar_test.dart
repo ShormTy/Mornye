@@ -433,9 +433,7 @@ void main() {
     });
   }
 
-  testWidgets('the desktop sort sheet opens inside the window', (
-    tester,
-  ) async {
+  testWidgets('the desktop sort sheet opens inside the window', (tester) async {
     // Every page with a sort tool opens the sheet, which holds several
     // picks, so the old menu below the button is no longer reachable.
     await pumpLibrary(tester, desktop: true);
